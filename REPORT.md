@@ -6,13 +6,13 @@
 
 ## Введение
 
-Домашнее задание 1 – базовый уровень, задания 1–15. Стенд поднят из docker-compose.yml репозитория задания: Artifactory OSS и PostgreSQL 16. Все команды выполнялись в клоне репозитория https://github.com/Ivina3/artifactory-lab, выводы ниже скопированы из терминала в момент выполнения. Время в ответах сервера указано в UTC.
+Делала базовые задания 1–15 на стенде из docker-compose.yml: Artifactory OSS и PostgreSQL 16, клон https://github.com/Ivina3/artifactory-lab. Время в ответах сервера по UTC.
 
-Пароль администратора после задания 3 я не вписывала в скрипты: шаблон предлагает вписать его вместо пропуска в скрипте, а я задала пароль в переменной окружения ARTIFACTORY_PASSWORD, поэтому в командах стоит $ARTIFACTORY_PASSWORD, а в репозиторий пароль не попал. Строки прогресса curl в показанном выводе опущены.
+Пароль после задания 3 в скрипты не записывала, он задан в ARTIFACTORY_PASSWORD, поэтому в командах стоит эта переменная. Прогресс curl в вывод не включала.
 
 ## Задание 1. Запуск стенда
 
-Запустила стенд командой docker compose up -d и проверила состояние контейнеров. Сразу после запуска postgres уже healthy, а artifactory ещё стартует (health: starting). В docker-compose.yml Artifactory узнаёт про базу из переменных JF_SHARED_DATABASE_*: тип postgresql, драйвер org.postgresql.Driver и адрес jdbc:postgresql://postgres:5432/artifactory. Контейнер artifactory стартует только после того, как postgres станет healthy.
+Запустила стенд через docker compose up -d. Postgres уже healthy, а artifactory ещё поднимается. В docker-compose.yml база задана переменными JF_SHARED_DATABASE_*: postgresql, драйвер org.postgresql.Driver, адрес jdbc:postgresql://postgres:5432/artifactory. Сам artifactory стартует только после того, как postgres станет healthy.
 
 ```
 $ ls docker-compose.yml
@@ -46,7 +46,7 @@ artifactory-postgres
 ```
 ## Задание 2. Проверка здоровья
 
-Artifactory стартует несколько минут, поэтому опрашивала health-эндпоинт раз в 30 секунд, пока не пришёл код 200: сначала 000 (порт ещё не слушает), потом 503 (сервисы поднимаются), затем 200. В docker-compose.yml у postgres healthcheck вызывает pg_isready -U artifactory -d artifactory каждые 5 секунд, а у artifactory – curl -f на http://localhost:8082/router/api/v1/system/health каждые 15 секунд, до 40 попыток.
+Artifactory поднимается несколько минут, поэтому health я проверяла раз в 30 секунд: сначала 000, потом 503, потом 200. В docker-compose.yml у postgres healthcheck вызывает pg_isready -U artifactory -d artifactory каждые 5 секунд, а у artifactory curl -f на http://localhost:8082/router/api/v1/system/health каждые 15 секунд, до 40 попыток.
 
 ```
 $ until code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8082/router/api/v1/system/health); echo "$(date +%H:%M:%S) $code"; [ "$code" = "200" ]; do sleep 30; done
@@ -55,7 +55,7 @@ $ until code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8082/rout
 11:12:40 503
 11:13:10 200
 ```
-Ответ health целиком: router и все сервисы в состоянии HEALTHY.
+Полный ответ health: router и все сервисы HEALTHY.
 
 ```
 $ curl -s http://localhost:8082/router/api/v1/system/health | jq .
@@ -134,7 +134,7 @@ $ curl -s http://localhost:8082/router/api/v1/system/health | jq .
   ]
 }
 ```
-Интерфейс отвечает кодом 200, ping возвращает OK, оба контейнера healthy:
+UI отвечает 200, ping возвращает OK, оба контейнера healthy:
 
 ```
 $ curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8082/ui/
@@ -153,13 +153,13 @@ artifactory-postgres
 ```
 ## Задание 3. Вход в интерфейс и смена пароля
 
-Открыла http://localhost:8082, вошла под admin / password. Мастер первичной настройки попросил новый пароль администратора, остальные шаги (Base URL, прокси, репозитории) пропустила через Skip и нажала Finish. После мастера открылся главный экран: сверху переключение Platform / Administration (рисунок 1).
+Зашла на http://localhost:8082 под admin / password. Мастер попросил новый пароль, а Base URL, прокси и репозитории я пропустила через Skip и нажала Finish. Открылся главный экран, сверху Platform / Administration (рисунок 1).
 
 ![Рисунок 1](screenshots/03-main.png)
 
 Рисунок 1 – Главный экран Artifactory после мастера первичной настройки
 
-Проверила из терминала, что старый пароль больше не подходит, а новый работает. Первый запрос с новым паролем получил 403: Artifactory на несколько секунд блокирует вход после неудачной попытки (это защита от перебора). Через несколько секунд тот же запрос прошёл:
+Старый пароль больше не пускает, новый работает. Сразу после неудачного входа новый пароль на пару секунд тоже получил 403, потом тот же запрос прошёл:
 
 ```
 $ curl -s -o /dev/null -w "%{http_code}\n" -u admin:password http://localhost:8081/artifactory/api/repositories
@@ -179,7 +179,7 @@ $ curl -s -o /dev/null -w "%{http_code}\n" -u admin:"$ARTIFACTORY_PASSWORD" http
 ```
 ## Задание 4. Создание репозитория в интерфейсе
 
-Administration / Repositories / Create a Repository / Local, тип пакетов Generic, Repository Key myapp-local, кнопка Create Local Repository. В списке появилась строка myapp-local рядом со встроенным example-repo-local (рисунок 2). Список на рисунке снят уже после загрузок из следующих заданий, поэтому у myapp-local заполнено Last Activity.
+Создала репозиторий через Administration / Repositories / Create a Repository / Local: ключ myapp-local, тип Generic. В списке он появился рядом с example-repo-local (рисунок 2). Скриншот сделан уже после загрузок, поэтому у myapp-local заполнен Last Activity.
 
 ![Рисунок 2](screenshots/04-repos.png)
 
@@ -187,7 +187,7 @@ Administration / Repositories / Create a Repository / Local, тип пакето
 
 ## Задание 5. Список репозиториев через API
 
-Запрос списка репозиториев: в ответе есть блок myapp-local с type LOCAL и packageType Generic.
+В списке репозиториев через API есть myapp-local, type LOCAL и packageType Generic.
 
 ```
 $ curl -u admin:$ARTIFACTORY_PASSWORD http://localhost:8081/artifactory/api/repositories; echo
@@ -205,7 +205,7 @@ $ curl -u admin:$ARTIFACTORY_PASSWORD http://localhost:8081/artifactory/api/repo
   "packageType" : "Generic"
 } ]
 ```
-Необязательный шаг 3: создание репозитория через API в бесплатной версии запрещено, сервер отвечает 400 «This REST API is available only in Artifactory Pro». Значит, репозитории в OSS создаются только через интерфейс, а с файлами можно работать через API.
+Попробовала создать репозиторий через API, сервер ответил 400: этот REST API есть только в Artifactory Pro. В OSS репозитории создаются в интерфейсе, а с файлами можно работать через API.
 
 ```
 $ curl -u admin:$ARTIFACTORY_PASSWORD -X PUT -H "Content-Type: application/json" -d '{"rclass": "local", "packageType": "generic"}' http://localhost:8081/artifactory/api/repositories/test-api-local; echo
@@ -220,7 +220,7 @@ $ curl -s -o /dev/null -w "%{http_code}\n" -u admin:$ARTIFACTORY_PASSWORD -X PUT
 ```
 ## Задание 6. Сборка приложения
 
-Создала каталог myapp с main.py и VERSION и упаковала его в архив:
+Собрала каталог myapp с main.py и VERSION и упаковала в архив:
 
 ```
 $ mkdir myapp
@@ -238,7 +238,7 @@ $ tar -czf myapp-1.0.0.tar.gz -C myapp .
 $ ls -la myapp-1.0.0.tar.gz
 -rw-r--r-- 1 ubuntu ubuntu 209 Dec 21 11:22 myapp-1.0.0.tar.gz
 ```
-Содержимое архива – ./main.py и ./VERSION:
+В архиве ./main.py и ./VERSION:
 
 ```
 $ tar -tzf myapp-1.0.0.tar.gz
@@ -246,7 +246,7 @@ $ tar -tzf myapp-1.0.0.tar.gz
 ./VERSION
 ./main.py
 ```
-Сразу посчитала sha256 архива, чтобы потом сравнить с суммой на сервере:
+Сразу посчитала sha256, чтобы потом сравнить с сервером:
 
 ```
 $ sha256sum myapp-1.0.0.tar.gz
@@ -254,7 +254,7 @@ a8f87a003189a01975a94749bb009463c9c6d6b5c8a894cf038eacac9f50d3fd  myapp-1.0.0.ta
 ```
 ## Задание 7. Загрузка артефакта
 
-Скопировала архив в task07-upload. В upload.sh вместо пароля, который шаблон предлагает вписать в скрипт, пароль берётся из переменной окружения; если её забыть, скрипт сразу останавливается с понятной ошибкой, а не отправляет пустой пароль:
+Скопировала архив в task07-upload. В upload.sh пароль берётся из ARTIFACTORY_PASSWORD: если переменную не задать, скрипт останавливается и пустой пароль не отправляет.
 
 ```
 $ cat upload.sh
@@ -270,7 +270,7 @@ curl -u admin:$PASSWORD -T myapp-$VERSION.tar.gz \
 $ env -u ARTIFACTORY_PASSWORD ./upload.sh
 ./upload.sh: line 5: ARTIFACTORY_PASSWORD: задайте переменную ARTIFACTORY_PASSWORD
 ```
-Запуск скрипта. Сервер вернул JSON с путём /myapp/1.0.0/myapp-1.0.0.tar.gz, размером 209 байт и тремя контрольными суммами; sha256 совпал с посчитанным в задании 6:
+Скрипт отработал, сервер вернул путь, размер 209 байт и суммы. sha256 тот же, что в задании 6:
 
 ```
 $ ./upload.sh; echo
@@ -295,7 +295,7 @@ $ ./upload.sh; echo
 ```
 ## Задание 8. Артефакт в интерфейсе
 
-Platform / Artifactory / Artifacts, дерево myapp-local / myapp / 1.0.0 / myapp-1.0.0.tar.gz. На панели файла видно: Deployed By admin, 209 bytes, время загрузки и блок Checksums (рисунок 3). SHA-256 в интерфейсе a8f87a00…f50d3fd совпадает с полем checksums.sha256 из ответа в задании 7.
+В Platform / Artifactory / Artifacts открыла myapp-local / myapp / 1.0.0 / myapp-1.0.0.tar.gz. На панели видно admin, 209 bytes и Checksums (рисунок 3). SHA-256 совпадает с ответом из задания 7.
 
 ![Рисунок 3](screenshots/08-checksums.png)
 
@@ -303,7 +303,7 @@ Platform / Artifactory / Artifacts, дерево myapp-local / myapp / 1.0.0 / m
 
 ## Задание 9. Скачивание артефакта
 
-Скачала файл тем же URL, по которому загружала (GET вместо PUT):
+Скачала файл тем же адресом, только GET вместо PUT:
 
 ```
 $ curl -u admin:$ARTIFACTORY_PASSWORD -O http://localhost:8081/artifactory/myapp-local/myapp/1.0.0/myapp-1.0.0.tar.gz
@@ -320,7 +320,7 @@ $ tar -tzf myapp-1.0.0.tar.gz
 ```
 ## Задание 10. Проверка контрольной суммы
 
-Сумма скачанного файла и сумма, которую хранит Artifactory, совпадают посимвольно (в JSON поле sha256 есть в checksums и в originalChecksums, поэтому две строки):
+Сумма скачанного файла и сумма из Artifactory совпали. В ответе sha256 встречается дважды, в checksums и в originalChecksums:
 
 ```
 $ shasum -a 256 myapp-1.0.0.tar.gz
@@ -329,7 +329,7 @@ $ curl -s -u admin:$ARTIFACTORY_PASSWORD http://localhost:8081/artifactory/api/s
     "sha256" : "a8f87a003189a01975a94749bb009463c9c6d6b5c8a894cf038eacac9f50d3fd"
     "sha256" : "a8f87a003189a01975a94749bb009463c9c6d6b5c8a894cf038eacac9f50d3fd"
 ```
-Эксперимент: дописала в файл мусор – размер вырос с 209 до 233 байт, сумма стала совсем другой. После этого удалила испорченный файл, скачала заново, и сумма снова совпала с серверной:
+Потом дописала в файл мусор: размер стал 233 байта, сумма другая. Файл удалила, скачала заново, и сумма снова совпала:
 
 ```
 $ echo "кусок мусора" >> myapp-1.0.0.tar.gz
@@ -344,7 +344,7 @@ a8f87a003189a01975a94749bb009463c9c6d6b5c8a894cf038eacac9f50d3fd  myapp-1.0.0.ta
 ```
 ## Задание 11. Новая версия
 
-Изменила main.py и VERSION, собрала myapp-1.0.1.tar.gz и опубликовала в папку 1.0.1:
+Поменяла main.py и VERSION, собрала myapp-1.0.1.tar.gz и загрузила в папку 1.0.1:
 
 ```
 $ echo "print('hello from myapp v1.0.1')" > myapp/main.py
@@ -376,7 +376,7 @@ $ curl -u admin:$ARTIFACTORY_PASSWORD -T myapp-1.0.1.tar.gz http://localhost:808
   "uri" : "http://localhost:8081/artifactory/myapp-local/myapp/1.0.1/myapp-1.0.1.tar.gz"
 }
 ```
-В дереве myapp теперь две папки, 1.0.0 и 1.0.1 (рисунок 4). SHA-256 версии 1.0.1 (f28302b4…c3e891) отличается от 1.0.0 (a8f87a00…f50d3fd), потому что содержимое разное.
+В дереве теперь 1.0.0 и 1.0.1 (рисунок 4). Суммы разные, потому что файлы разные.
 
 ![Рисунок 4](screenshots/11-versions.png)
 
@@ -384,7 +384,7 @@ $ curl -u admin:$ARTIFACTORY_PASSWORD -T myapp-1.0.1.tar.gz http://localhost:808
 
 ## Задание 12. Информация о файле
 
-«Паспорт» файла через storage API: size 209, createdBy admin, created, три контрольные суммы и downloadUri.
+Через storage API запросила паспорт файла: размер, кто загрузил, время, суммы и downloadUri.
 
 ```
 $ curl -s -u admin:$ARTIFACTORY_PASSWORD http://localhost:8081/artifactory/api/storage/myapp-local/myapp/1.0.0/myapp-1.0.0.tar.gz; echo
@@ -410,7 +410,7 @@ $ curl -s -u admin:$ARTIFACTORY_PASSWORD http://localhost:8081/artifactory/api/s
   "uri" : "http://localhost:8081/artifactory/api/storage/myapp-local/myapp/1.0.0/myapp-1.0.0.tar.gz"
 }
 ```
-Тот же эндпоинт для папки возвращает children – версии 1.0.0 и 1.0.1:
+Для папки myapp тот же запрос вернул children: 1.0.0 и 1.0.1.
 
 ```
 $ curl -s -u admin:$ARTIFACTORY_PASSWORD http://localhost:8081/artifactory/api/storage/myapp-local/myapp/; echo
@@ -434,20 +434,20 @@ $ curl -s -u admin:$ARTIFACTORY_PASSWORD http://localhost:8081/artifactory/api/s
 ```
 ## Задание 13. Конвейер: только sha256
 
-В info.sh вписала поле sha256 в grep, пароль берётся из переменной окружения. Готовая строка конвейера:
+В info.sh в grep вписала sha256, пароль берётся из переменной окружения. Конвейер такой:
 
 ```
 curl -s -u admin:$PASSWORD \
   http://localhost:8081/artifactory/api/storage/myapp-local/myapp/1.0.0/myapp-1.0.0.tar.gz \
   | grep "sha256" | cut -d'"' -f4 | sort -u
 ```
-Запуск – на экране только значение sha256:
+После запуска на экране только сумма:
 
 ```
 $ ./info.sh
 a8f87a003189a01975a94749bb009463c9c6d6b5c8a894cf038eacac9f50d3fd
 ```
-Без sort -u строка выводится дважды (checksums и originalChecksums), а через jq поле достаётся напрямую:
+Без sort -u сумма печатается дважды, а через jq её можно взять напрямую:
 
 ```
 $ curl -s -u admin:$ARTIFACTORY_PASSWORD http://localhost:8081/artifactory/api/storage/myapp-local/myapp/1.0.0/myapp-1.0.0.tar.gz | grep "sha256" | cut -d'"' -f4
@@ -458,7 +458,7 @@ a8f87a003189a01975a94749bb009463c9c6d6b5c8a894cf038eacac9f50d3fd
 ```
 ## Задание 14. Загрузка с проверкой суммы
 
-Посчитала сумму архива 1.0.1 и вписала её в SUM в checked-upload.sh:
+Посчитала сумму 1.0.1 и вписала её в SUM:
 
 ```
 $ shasum -a 256 myapp-1.0.1.tar.gz
@@ -466,7 +466,7 @@ f28302b4bb3c6c25a3916274652879e5ae2f0f7a784b18c050d6a4c436c3e891  myapp-1.0.1.ta
 $ grep -n "SUM=" checked-upload.sh
 6:SUM="f28302b4bb3c6c25a3916274652879e5ae2f0f7a784b18c050d6a4c436c3e891"
 ```
-Загрузка с верной суммой – HTTP-код 201, файл принят:
+С верной суммой сервер ответил 201 и файл принял:
 
 ```
 $ ./checked-upload.sh
@@ -490,7 +490,7 @@ $ ./checked-upload.sh
 }
 HTTP-код: 201
 ```
-Заменила сумму на 0000 и запустила снова – HTTP-код 409, сервер отклонил файл: сумма из заголовка (original='0000') не совпала с посчитанной (actual='f28302b4…'):
+Поставила сумму 0000 и запустила снова: сервер ответил 409 и файл не принял.
 
 ```
 $ sed -i 's/^SUM=.*/SUM="0000"/' checked-upload.sh && grep -n "SUM=" checked-upload.sh
@@ -504,7 +504,7 @@ $ ./checked-upload.sh
 }
 HTTP-код: 409
 ```
-Хранящийся файл не изменился – сумма на сервере равна хорошей сумме, а не 0000. После эксперимента вернула в скрипт верную сумму:
+На сервере осталась хорошая сумма, не 0000. Потом вернула в скрипт правильную сумму:
 
 ```
 $ curl -s -u admin:$ARTIFACTORY_PASSWORD http://localhost:8081/artifactory/api/storage/myapp-local/myapp/1.0.1-checked/myapp-1.0.1.tar.gz | grep sha256 | sort -u
@@ -515,7 +515,7 @@ Updated 1 path from the index
 ```
 ## Задание 15. Поиск через AQL
 
-Поиск всех файлов myapp* в myapp-local нашёл три файла: 1.0.0, 1.0.1 и 1.0.1-checked из задания 14.
+Поиск myapp* в myapp-local нашёл три файла: 1.0.0, 1.0.1 и 1.0.1-checked.
 
 ```
 $ curl -s -u admin:$ARTIFACTORY_PASSWORD -X POST -H "Content-Type: text/plain" -d 'items.find({"repo": "myapp-local", "name": {"$match": "myapp*"}})' http://localhost:8081/artifactory/api/search/aql; echo
@@ -562,7 +562,7 @@ $ curl -s -u admin:$ARTIFACTORY_PASSWORD -X POST -H "Content-Type: text/plain" -
 }
 }
 ```
-Итоговый запрос с условием по пути – ровно один файл myapp/1.0.0/myapp-1.0.0.tar.gz:
+Запрос по пути myapp/1.0.0* вернул один файл:
 
 ```
 items.find({"repo": "myapp-local", "path": {"$match": "myapp/1.0.0*"}})
@@ -592,4 +592,4 @@ $ curl -s -u admin:$ARTIFACTORY_PASSWORD -X POST -H "Content-Type: text/plain" -
 ```
 ## Итог
 
-Все 15 базовых заданий выполнены на работающем стенде. Изменения в репозитории: upload.sh, info.sh и checked-upload.sh берут пароль из переменной ARTIFACTORY_PASSWORD, в info.sh вписано поле sha256, в checked-upload.sh – сумма архива myapp-1.0.1.tar.gz. В README описаны запуск стенда и эти скрипты, ход работы записан в REPORT.md. Собранные архивы и каталог myapp в git не попадают (они в .gitignore).
+Все 15 заданий сделала на этом стенде. В репозитории поменяла upload.sh, info.sh и checked-upload.sh: пароль берётся из ARTIFACTORY_PASSWORD, в info.sh стоит sha256, в checked-upload.sh сумма архива 1.0.1. Как поднять стенд, написала в README, ход работы в REPORT.md. Архивы и каталог myapp в git не попадают.
