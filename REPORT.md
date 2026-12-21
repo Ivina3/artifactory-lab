@@ -603,4 +603,4 @@ $ curl -s -u admin:$ARTIFACTORY_PASSWORD -X POST -H "Content-Type: text/plain" -
 ```
 ## Итог
 
-Все 15 базовых заданий выполнены на работающем стенде. Изменения в репозитории: upload.sh, info.sh и checked-upload.sh берут пароль из переменной ARTIFACTORY_PASSWORD, в info.sh вписано поле sha256, в checked-upload.sh – сумма архива myapp-1.0.1.tar.gz. Собранные архивы и каталог myapp в git не попадают (они в .gitignore).
+Все 15 базовых заданий выполнены на работающем стенде. Изменения в репозитории: upload.sh, info.sh и checked-upload.sh берут пароль из переменной ARTIFACTORY_PASSWORD, в info.sh вписано поле sha256, в checked-upload.sh – сумма архива myapp-1.0.1.tar.gz. В README описаны запуск стенда и эти скрипты, ход работы записан в REPORT.md. Собранные архивы и каталог myapp в git не попадают (они в .gitignore).
