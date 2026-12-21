@@ -12,7 +12,7 @@
 
 ## Задание 1. Запуск стенда
 
-Запустила стенд командой docker compose up -d и проверила состояние контейнеров. Сразу после запуска postgres уже healthy, а artifactory ещё стартует (health: starting).
+Запустила стенд командой docker compose up -d и проверила состояние контейнеров. Сразу после запуска postgres уже healthy, а artifactory ещё стартует (health: starting). В docker-compose.yml Artifactory узнаёт про базу из переменных JF_SHARED_DATABASE_*: тип postgresql, драйвер org.postgresql.Driver и адрес jdbc:postgresql://postgres:5432/artifactory. Контейнер artifactory стартует только после того, как postgres станет healthy.
 
 ```
 $ ls docker-compose.yml
@@ -35,13 +35,18 @@ $ docker compose up -d
  Container artifactory Starting 
  Container artifactory Started 
 $ docker compose ps
-NAME                   IMAGE                                                   COMMAND                  SERVICE       CREATED         STATUS                                     PORTS
-artifactory            releases-docker.jfrog.io/jfrog/artifactory-oss:latest   "/usr/local/bin/fips…"   artifactory   6 seconds ago   Up Less than a second (health: starting)   0.0.0.0:8081-8082->8081-8082/tcp, [::]:8081-8082->8081-8082/tcp
-artifactory-postgres   postgres:16-alpine                                      "docker-entrypoint.s…"   postgres      6 seconds ago   Up 5 seconds (healthy)                     5432/tcp
+NAME / IMAGE / STATUS
+artifactory
+  releases-docker.jfrog.io/jfrog/artifactory-oss:latest
+  Up Less than a second (health: starting)
+artifactory-postgres
+  postgres:16-alpine
+  Up 5 seconds (healthy)
+(вывод сокращён до нужных столбцов)
 ```
 ## Задание 2. Проверка здоровья
 
-Artifactory стартует несколько минут, поэтому опрашивала health-эндпоинт раз в 30 секунд, пока не пришёл код 200: сначала 000 (порт ещё не слушает), потом 503 (сервисы поднимаются), затем 200.
+Artifactory стартует несколько минут, поэтому опрашивала health-эндпоинт раз в 30 секунд, пока не пришёл код 200: сначала 000 (порт ещё не слушает), потом 503 (сервисы поднимаются), затем 200. В docker-compose.yml у postgres healthcheck вызывает pg_isready -U artifactory -d artifactory каждые 5 секунд, а у artifactory – curl -f на http://localhost:8082/router/api/v1/system/health каждые 15 секунд, до 40 попыток.
 
 ```
 $ until code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8082/router/api/v1/system/health); echo "$(date +%H:%M:%S) $code"; [ "$code" = "200" ]; do sleep 30; done
@@ -137,9 +142,14 @@ $ curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8082/ui/
 $ curl -s http://localhost:8081/artifactory/api/system/ping; echo
 OK
 $ docker compose ps
-NAME                   IMAGE                                                   COMMAND                  SERVICE       CREATED         STATUS                   PORTS
-artifactory            releases-docker.jfrog.io/jfrog/artifactory-oss:latest   "/usr/local/bin/fips…"   artifactory   3 minutes ago   Up 3 minutes (healthy)   0.0.0.0:8081-8082->8081-8082/tcp, [::]:8081-8082->8081-8082/tcp
-artifactory-postgres   postgres:16-alpine                                      "docker-entrypoint.s…"   postgres      3 minutes ago   Up 3 minutes (healthy)   5432/tcp
+NAME / IMAGE / STATUS
+artifactory
+  releases-docker.jfrog.io/jfrog/artifactory-oss:latest
+  Up 3 minutes (healthy)
+artifactory-postgres
+  postgres:16-alpine
+  Up 3 minutes (healthy)
+(вывод сокращён до нужных столбцов)
 ```
 ## Задание 3. Вход в интерфейс и смена пароля
 
