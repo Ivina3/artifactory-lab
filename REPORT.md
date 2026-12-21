@@ -8,7 +8,7 @@
 
 Домашнее задание 1 – базовый уровень, задания 1–15. Стенд поднят из docker-compose.yml репозитория задания: Artifactory OSS и PostgreSQL 16. Все команды выполнялись в клоне репозитория https://github.com/Ivina3/artifactory-lab, выводы ниже скопированы из терминала в момент выполнения. Время в ответах сервера указано в UTC.
 
-Пароль администратора после задания 3 я не вписывала в скрипты: шаблон предлагает вписать его вместо пропуска в скрипте, а я задала пароль в переменной окружения ARTIFACTORY_PASSWORD, поэтому в командах стоит $ARTIFACTORY_PASSWORD, а в репозиторий пароль не попал. Строки прогресса curl (% Total ...) – обычная статистика curl, когда тело ответа пишется в файл; сами ответы сервера ниже приведены полностью.
+Пароль администратора после задания 3 я не вписывала в скрипты: шаблон предлагает вписать его вместо пропуска в скрипте, а я задала пароль в переменной окружения ARTIFACTORY_PASSWORD, поэтому в командах стоит $ARTIFACTORY_PASSWORD, а в репозиторий пароль не попал. Строки прогресса curl в показанном выводе опущены.
 
 ## Задание 1. Запуск стенда
 
@@ -181,9 +181,6 @@ Administration → Repositories → Create a Repository → Local, тип пак
 
 ```
 $ curl -u admin:$ARTIFACTORY_PASSWORD http://localhost:8081/artifactory/api/repositories; echo
-  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
-                                 Dload  Upload   Total   Spent    Left  Speed
-100   364    0   364    0     0  20048      0 --:--:-- --:--:-- --:--:-- 20222
 [ {
   "key" : "example-repo-local",
   "description" : "Example artifactory repository",
@@ -202,9 +199,6 @@ $ curl -u admin:$ARTIFACTORY_PASSWORD http://localhost:8081/artifactory/api/repo
 
 ```
 $ curl -u admin:$ARTIFACTORY_PASSWORD -X PUT -H "Content-Type: application/json" -d '{"rclass": "local", "packageType": "generic"}' http://localhost:8081/artifactory/api/repositories/test-api-local; echo
-  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
-                                 Dload  Upload   Total   Spent    Left  Speed
-100   312    0   267  100    45   6253   1053 --:--:-- --:--:-- --:--:--  7255
 {
   "errors" : [ {
     "status" : 400,
@@ -270,9 +264,6 @@ $ env -u ARTIFACTORY_PASSWORD ./upload.sh
 
 ```
 $ ./upload.sh; echo
-  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
-                                 Dload  Upload   Total   Spent    Left  Speed
-100   916    0   707  100   209   4066   1202 --:--:-- --:--:-- --:--:--  5294
 {
   "repo" : "myapp-local",
   "path" : "/myapp/1.0.0/myapp-1.0.0.tar.gz",
@@ -306,9 +297,6 @@ Platform → Artifactory → Artifacts, дерево myapp-local → myapp → 1
 
 ```
 $ curl -u admin:$ARTIFACTORY_PASSWORD -O http://localhost:8081/artifactory/myapp-local/myapp/1.0.0/myapp-1.0.0.tar.gz
-  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
-                                 Dload  Upload   Total   Spent    Left  Speed
-100   209  100   209    0     0   2135      0 --:--:-- --:--:-- --:--:--  2154
 $ ls -la myapp-1.0.0.tar.gz
 -rw-r--r-- 1 ubuntu ubuntu 209 Dec 21 11:23 myapp-1.0.0.tar.gz
 ```
@@ -359,9 +347,6 @@ $ ls -la myapp-1.0.1.tar.gz && tar -tzf myapp-1.0.1.tar.gz && sha256sum myapp-1.
 ./main.py
 f28302b4bb3c6c25a3916274652879e5ae2f0f7a784b18c050d6a4c436c3e891  myapp-1.0.1.tar.gz
 $ curl -u admin:$ARTIFACTORY_PASSWORD -T myapp-1.0.1.tar.gz http://localhost:8081/artifactory/myapp-local/myapp/1.0.1/myapp-1.0.1.tar.gz; echo
-  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
-                                 Dload  Upload   Total   Spent    Left  Speed
-100   929    0   707  100   222  25621   8045 --:--:-- --:--:-- --:--:-- 34407
 {
   "repo" : "myapp-local",
   "path" : "/myapp/1.0.1/myapp-1.0.1.tar.gz",
@@ -475,9 +460,6 @@ $ grep -n "SUM=" checked-upload.sh
 
 ```
 $ ./checked-upload.sh
-  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
-                                 Dload  Upload   Total   Spent    Left  Speed
-100   953    0   731  100   222  37489  11385 --:--:-- --:--:-- --:--:-- 50157
 {
   "repo" : "myapp-local",
   "path" : "/myapp/1.0.1-checked/myapp-1.0.1.tar.gz",
@@ -504,9 +486,6 @@ HTTP-код: 201
 $ sed -i 's/^SUM=.*/SUM="0000"/' checked-upload.sh && grep -n "SUM=" checked-upload.sh
 6:SUM="0000"
 $ ./checked-upload.sh
-  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
-                                 Dload  Upload   Total   Spent    Left  Speed
-100   770    0   548  100   222   8975   3636 --:--:-- --:--:-- --:--:-- 12622
 {
   "errors" : [ {
     "status" : 409,
