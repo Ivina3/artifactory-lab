@@ -179,7 +179,7 @@ $ curl -s -o /dev/null -w "%{http_code}\n" -u admin:"$ARTIFACTORY_PASSWORD" http
 ```
 ## Задание 4. Создание репозитория в интерфейсе
 
-Administration → Repositories → Create a Repository → Local, тип пакетов Generic, Repository Key myapp-local, кнопка Create Local Repository. В списке появилась строка myapp-local рядом со встроенным example-repo-local (рисунок 2). Список на рисунке снят уже после загрузок из следующих заданий, поэтому у myapp-local заполнено Last Activity.
+Administration / Repositories / Create a Repository / Local, тип пакетов Generic, Repository Key myapp-local, кнопка Create Local Repository. В списке появилась строка myapp-local рядом со встроенным example-repo-local (рисунок 2). Список на рисунке снят уже после загрузок из следующих заданий, поэтому у myapp-local заполнено Last Activity.
 
 ![Рисунок 2](screenshots/04-repos.png)
 
@@ -295,7 +295,7 @@ $ ./upload.sh; echo
 ```
 ## Задание 8. Артефакт в интерфейсе
 
-Platform → Artifactory → Artifacts, дерево myapp-local → myapp → 1.0.0 → myapp-1.0.0.tar.gz. На панели файла видно: Deployed By admin, 209 bytes, время загрузки и блок Checksums (рисунок 3). SHA-256 в интерфейсе a8f87a00…f50d3fd совпадает с полем checksums.sha256 из ответа в задании 7.
+Platform / Artifactory / Artifacts, дерево myapp-local / myapp / 1.0.0 / myapp-1.0.0.tar.gz. На панели файла видно: Deployed By admin, 209 bytes, время загрузки и блок Checksums (рисунок 3). SHA-256 в интерфейсе a8f87a00…f50d3fd совпадает с полем checksums.sha256 из ответа в задании 7.
 
 ![Рисунок 3](screenshots/08-checksums.png)
 
